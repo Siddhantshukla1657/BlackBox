@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Tape — Black Box{% endblock %}
+
+{% block main_class %}bb-main--wide{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'bb/css/tape.css' %}">
+{% endblock %}
+
+{% block content %}
+  <div
+    id="bb-tape-app"
+    data-tape-url="/api/v1/tape/"
+    data-markers-url="/api/v1/markers/"
+    data-events-url="/api/v1/events/"
+    data-csrf="{{ csrf_token }}"
+    data-tz="{{ user_timezone }}"
+    data-demo="{{ is_demo|yesno:'true,false' }}"
+  >
+    <div class="bb-tape-toolbar">
+      <div class="bb-zoom-group" role="group" aria-label="Zoom window">
+        <button type="button" class="bb-zoom-btn" data-zoom="6h" aria-pressed="false">6h</button>
+        <button type="button" class="bb-zoom-btn" data-zoom="24h" aria-pressed="false">24h</button>
+        <button type="button" class="bb-zoom-btn" data-zoom="72h" aria-pressed="true">72h</button>
+        <button type="button" class="bb-zoom-btn" data-zoom="7d" aria-pressed="false">7d</button>
+        <button type="button" class="bb-zoom-btn" data-zoom="30d" aria-pressed="false">30d</button>
+        <button type="button" class="bb-zoom-btn" data-zoom="90d" aria-pressed="false">90d</button>
+      </div>
+      <div class="bb-toolbar-actions">
+        <button type="button" id="bb-add-marker-btn" class="bb-btn bb-btn-secondary bb-btn-compact">Add marker</button>
+        <button type="button" id="bb-toggle-markers-btn" class="bb-btn bb-btn-secondary bb-btn-compact" aria-expanded="false">Markers</button>
+        <button type="button" id="bb-shortcuts-btn" class="bb-btn bb-btn-secondary bb-btn-compact" aria-label="Keyboard shortcuts">?</button>
+      </div>
+    </div>
+
+    <div id="bb-tape-error" class="bb-tape-banner" hidden role="alert">
+      <span>Couldn't load this window. Showing the last one you saw.</span>
+      <button type="button" id="bb-tape-retry" class="bb-mini-btn">Try again</button>
+    </div>
+
+    <div id="bb-tape-shell" class="bb-tape-shell">
+      <div class="bb-tape-main">
+        <div class="bb-tape-stage">
+          <div id="bb-tape-viewport" class="bb-tape-viewport">
+            <canvas
+              id="bb-tape-canvas"
+              class="bb-tape-canvas"
+              tabindex="0"
+              aria-label="Multi-channel event tape. Use Left and Right arrows to scrub, 1 through 6 to zoom, M to add a marker."
+            ></canvas>
+          </div>
+          <p id="bb-tape-empty" class="bb-tape-empty" hidden>
+            Tape is blank. Log something and it will appear here.
+          </p>
+        </div>
+
+        <section class="bb-readout" aria-label="Playhead readout">
+          <div class="bb-readout-header">
+            <span id="bb-readout-time" class="bb-readout-time bb-figures">—</span>
+            <span id="bb-readout-window" class="bb-figures"></span>
+          </div>
+          <div id="bb-readout-grid" class="bb-readout-grid"></div>
+          <div id="bb-readout-live" class="sr-only" aria-live="polite"></div>
+        </section>
+
+        <div id="bb-a11y-table-wrap" class="sr-only" aria-label="Tape data table"></div>
+      </div>
+
+      <aside id="bb-markers-drawer" class="bb-markers-drawer" hidden aria-label="Incident markers">
+        <div class="bb-drawer-head">
+          <h2 class="bb-drawer-title">Markers</h2>
+          <button type="button" id="bb-close-markers-btn" class="bb-mini-btn">Close</button>
+        </div>
+        <p id="bb-markers-empty" class="bb-prompt" hidden>
+          No markers yet. Press M on the tape at a moment that went badly.
+        </p>
+        <ul id="bb-marker-list" class="bb-marker-list"></ul>
+      </aside>
+    </div>
+
+    <!-- Marker Create / Edit Dialog -->
+    <dialog id="bb-marker-dialog" class="bb-dialog" aria-labelledby="bb-marker-dialog-title">
+      <h2 id="bb-marker-dialog-title" class="bb-dialog-title">Add marker</h2>
+      <form id="bb-marker-form" method="dialog">
+        <input type="hidden" id="bb-marker-id">
+        <div class="bb-field">
+          <label for="bb-marker-title">What happened?</label>
+          <input id="bb-marker-title" class="bb-input" type="text" maxlength="140" required placeholder="e.g. Missed submission">
+        </div>
+        <div class="bb-field">
+          <label for="bb-marker-at">Time (ISO or local YYYY-MM-DDTHH:MM)</label>
+          <input id="bb-marker-at" class="bb-input bb-figures" type="datetime-local" required>
+        </div>
+        <div class="bb-field">
+          <label for="bb-marker-severity">Severity</label>
+          <select id="bb-marker-severity" class="bb-input">
+            <option value="1">1 — Mild</option>
+            <option value="2">2 — Moderate</option>
+            <option value="3">3 — Severe</option>
+          </select>
+        </div>
+        <p id="bb-marker-error" class="bb-inline-error" hidden></p>
+        <div class="bb-dialog-actions">
+          <button type="button" id="bb-marker-cancel" class="bb-btn bb-btn-secondary">Cancel</button>
+          <button type="submit" class="bb-btn">Save marker</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Event Edit / Void Dialog -->
+    <dialog id="bb-event-dialog" class="bb-dialog" aria-labelledby="bb-event-dialog-title">
+      <h2 id="bb-event-dialog-title" class="bb-dialog-title">Edit event</h2>
+      <form id="bb-event-form" method="dialog">
+        <input type="hidden" id="bb-event-id">
+        <input type="hidden" id="bb-event-kind">
+        <div id="bb-event-value-field" class="bb-field">
+          <label for="bb-event-value">Value</label>
+          <input id="bb-event-value" class="bb-input bb-figures" type="number" step="any">
+        </div>
+        <div class="bb-field">
+          <label for="bb-event-at">Occurred at</label>
+          <input id="bb-event-at" class="bb-input bb-figures" type="datetime-local" required>
+        </div>
+        <div class="bb-field">
+          <label for="bb-event-note">Note</label>
+          <input id="bb-event-note" class="bb-input" type="text">
+        </div>
+        <div class="bb-field">
+          <label for="bb-event-reason">Revision reason (optional)</label>
+          <input id="bb-event-reason" class="bb-input" type="text" maxlength="200" placeholder="Typo or wrong time">
+        </div>
+        <p id="bb-event-error" class="bb-inline-error" hidden></p>
+        <div class="bb-dialog-actions">
+          <button type="button" id="bb-event-void" class="bb-btn bb-btn-secondary">Void event</button>
+          <button type="button" id="bb-event-cancel" class="bb-btn bb-btn-secondary">Cancel</button>
+          <button type="submit" class="bb-btn">Save revision</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Shortcuts Help Dialog -->
+    <dialog id="bb-shortcuts-dialog" class="bb-dialog" aria-labelledby="bb-shortcuts-title">
+      <h2 id="bb-shortcuts-title" class="bb-dialog-title">Tape shortcuts</h2>
+      <table class="bb-shortcut-table">
+        <tbody>
+          <tr><th>1 – 6</th><td>Zoom 6h, 24h, 72h, 7d, 30d, 90d</td></tr>
+          <tr><th>Left / Right</th><td>Move playhead</td></tr>
+          <tr><th>Shift + Left / Right</th><td>Jump 24 hours</td></tr>
+          <tr><th>M</th><td>Add marker at playhead</td></tr>
+          <tr><th>?</th><td>Open or close this sheet</td></tr>
+          <tr><th>Touch</th><td>Drag to scrub, pinch to zoom, long-press to mark</td></tr>
+        </tbody>
+      </table>
+      <div class="bb-dialog-actions">
+        <button type="button" id="bb-shortcuts-close" class="bb-btn">Close</button>
+      </div>
+    </dialog>
+
+    <div id="bb-toast" class="bb-toast" hidden role="status" aria-live="polite"></div>
+  </div>
+
+  <noscript>
+    <p class="bb-nojs-note">JavaScript is off. Showing the last 72 hours as a static table:</p>
+    {% if not fallback_groups %}
+      <p class="bb-prompt">Tape is blank. Log something and it will appear here.</p>
+    {% else %}
+      {% for group in fallback_groups %}
+        <section class="bb-day-group">
+          <h2 class="bb-day-heading">{{ group.day|date:"D j M Y" }}</h2>
+          <ul class="bb-tape-list">
+            {% for item in group.items %}
+              {% if item.type == "gap" %}
+                <li class="bb-tape-gap">{{ item.label }}</li>
+              {% else %}
+                <li class="bb-tape-row">
+                  <span class="bb-tape-time bb-figures">{{ item.local_dt|date:"H:i" }}</span>
+                  <span class="bb-tape-channel">{{ item.event.channel.name }}</span>
+                  <span class="bb-tape-value bb-figures">{{ item.value_display }}</span>
+                </li>
+              {% endif %}
+            {% endfor %}
+          </ul>
+        </section>
+      {% endfor %}
+    {% endif %}
+  </noscript>
+{% endblock %}
+
+{% block extra_js %}
+  <script type="module" src="{% static 'bb/js/tape.js' %}"></script>
+{% endblock %}

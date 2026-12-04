@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Live Tape — Black Box{% endblock %}
+
+{% block content %}
+  {% if not has_events %}
+    <p class="bb-prompt">Tape is blank. Log something and it will appear here.</p>
+  {% else %}
+    {% for group in groups %}
+      <section class="bb-day-group">
+        <h2 class="bb-day-heading">{{ group.day|date:"D j M Y" }}</h2>
+        <ul class="bb-tape-list">
+          {% for item in group.items %}
+            {% if item.type == "gap" %}
+              <li class="bb-tape-gap">{{ item.label }}</li>
+            {% else %}
+              <li class="bb-tape-row">
+                <span class="bb-tape-time bb-figures">{{ item.local_dt|date:"H:i" }}</span>
+                <span class="bb-tape-channel">{{ item.event.channel.name }}</span>
+                <span class="bb-tape-value bb-figures">
+                  {{ item.value_display }}{% if item.event.note and item.event.channel.kind != "note" %} — {{ item.event.note }}{% endif %}{% if item.event.has_clock_skew %} (clock skew){% endif %}
+                </span>
+              </li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+      </section>
+    {% endfor %}
+  {% endif %}
+{% endblock %}

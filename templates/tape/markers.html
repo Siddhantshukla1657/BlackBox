@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Markers — Black Box{% endblock %}
+
+{% block content %}
+  <div class="bb-report-actions">
+    <h1>Incident markers</h1>
+    <a class="bb-btn bb-btn-secondary" href="{% url 'tape:index' %}">Open tape</a>
+  </div>
+
+  {% if not user.is_demo %}
+    <section class="bb-day-group" aria-labelledby="add-marker-heading">
+      <h2 id="add-marker-heading" class="bb-day-heading">Add marker</h2>
+      <form method="post" action="{% url 'tape:markers' %}" class="bb-value-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create">
+        <input class="bb-input" type="text" name="title" maxlength="140" required placeholder="What went badly? (e.g. Missed submission)">
+        <input class="bb-input bb-figures" type="datetime-local" name="at" value="{{ default_at }}" required aria-label="Marker time">
+        <select class="bb-input" name="severity" aria-label="Severity">
+          <option value="1">1 — Mild</option>
+          <option value="2" selected>2 — Moderate</option>
+          <option value="3">3 — Severe</option>
+        </select>
+        <button class="bb-btn" type="submit">Add marker</button>
+      </form>
+    </section>
+  {% endif %}
+
+  {% if not markers %}
+    <p class="bb-prompt">No markers yet. Press M on the tape at a moment that went badly, or add one above.</p>
+  {% else %}
+    <ul class="bb-tape-list">
+      {% for m in markers %}
+        <li class="bb-report-list-item">
+          <div>
+            <strong>{{ m.title }}</strong>
+            <span class="bb-marker-sev" aria-label="Severity {{ m.severity }}">
+              {% if m.severity >= 1 %}<span class="bb-sev-sq" aria-hidden="true"></span>{% endif %}
+              {% if m.severity >= 2 %}<span class="bb-sev-sq" aria-hidden="true"></span>{% endif %}
+              {% if m.severity >= 3 %}<span class="bb-sev-sq" aria-hidden="true"></span>{% endif %}
+            </span>
+            <div class="bb-tape-time bb-figures">{{ m.at|date:"D j M Y, H:i" }}</div>
+          </div>
+
+          <div class="bb-toolbar-actions">
+            <a class="bb-btn bb-btn-secondary" href="{% url 'tape:index' %}#zoom=72h&at={{ m.at|date:'c' }}">View on tape</a>
+            <form method="post" action="{% url 'tape:markers' %}">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="investigate">
+              <input type="hidden" name="marker_id" value="{{ m.pk }}">
+              <button class="bb-btn" type="submit">Investigate</button>
+            </form>
+            {% if not user.is_demo %}
+              <form method="post" action="{% url 'tape:markers' %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="marker_id" value="{{ m.pk }}">
+                <button class="bb-btn bb-btn-secondary" type="submit">Delete</button>
+              </form>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}
