@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>500 Recorder fault — Black Box</title>
+  <link rel="stylesheet" href="/static/bb/css/tokens.css">
+  <link rel="stylesheet" href="/static/bb/css/base.css">
+</head>
+<body>
+  <header class="bb-status-strip">
+    <a class="bb-brand" href="/">Black Box</a>
+  </header>
+  <main class="bb-main">
+    <section class="bb-auth-box">
+      <h1>Something broke on our side.</h1>
+      <p>Events waiting on your phone are still safe.</p>
+      {% if incident_code %}
+        <p class="bb-figures">Incident code: {{ incident_code }}</p>
+      {% endif %}
+      <p><a class="bb-btn" href="/">Return to capture</a></p>
+    </section>
+  </main>
+</body>
+</html>
