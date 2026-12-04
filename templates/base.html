@@ -1,0 +1,66 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#C4C8C8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>{% block title %}Black Box{% endblock %}</title>
+  <link rel="manifest" href="{% url 'web-manifest' %}">
+  <link rel="icon" href="{% static 'bb/icon-192.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'bb/css/tokens.css' %}?v=3">
+  <link rel="stylesheet" href="{% static 'bb/css/base.css' %}?v=3">
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <header class="bb-status-strip">
+    <a class="bb-brand" href="{% url 'recorder:capture' %}">Black Box</a>
+    <div class="bb-status-meta">
+      <span id="bb-queue-indicator" class="bb-queue-indicator bb-figures" hidden aria-live="polite">
+        <span class="bb-queue-dot" aria-hidden="true"></span>
+        <span id="bb-queue-count">0</span> waiting
+      </span>
+      {% if user.is_authenticated %}
+        <span>{{ user.username }}</span>
+      {% endif %}
+    </div>
+  </header>
+
+  <div id="bb-auth-warning" class="bb-auth-warning" hidden role="alert">
+    <span id="bb-auth-warning-text"></span>
+    <a href="{% url 'accounts:login' %}">Sign in</a>
+  </div>
+
+  <main class="bb-main {% block main_class %}{% endblock %}">
+    {% if messages %}
+      <ul class="bb-messages" aria-live="polite">
+        {% for message in messages %}
+          <li class="bb-message">{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% if user.is_authenticated %}
+    <nav class="bb-nav" aria-label="Primary">
+      <div class="bb-nav-inner">
+        <div class="bb-nav-links">
+          <a class="bb-nav-link" href="{% url 'recorder:capture' %}" {% if active_nav == "capture" %}aria-current="page"{% endif %}>Capture</a>
+          <a class="bb-nav-link" href="{% url 'tape:index' %}" {% if active_nav == "tape" %}aria-current="page"{% endif %}>Tape</a>
+          <a class="bb-nav-link" href="{% url 'tape:markers' %}" {% if active_nav == "markers" %}aria-current="page"{% endif %}>Markers</a>
+          <a class="bb-nav-link" href="{% url 'reports:list' %}" {% if active_nav == "reports" or active_nav == "patterns" %}aria-current="page"{% endif %}>Reports</a>
+          <a class="bb-nav-link" href="{% url 'settings:index' %}" {% if active_nav == "settings" %}aria-current="page"{% endif %}>Settings</a>
+        </div>
+        <form class="bb-logout-form" method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button class="bb-link-btn" type="submit">Sign out</button>
+        </form>
+      </div>
+    </nav>
+  {% endif %}
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

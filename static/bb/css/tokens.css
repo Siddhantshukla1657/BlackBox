@@ -1,0 +1,56 @@
+/* Black Box Design Tokens — Instrument (Foil) & Document (Docket) */
+
+@font-face {
+  font-family: "Archivo";
+  src: url("/static/fonts/archivo-variable.woff2") format("woff2");
+  font-weight: 400 700;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Literata";
+  src: url("/static/fonts/literata-variable.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+:root {
+  /* Color Palette */
+  --bb-foil: #E3E5E3;
+  --bb-casing: #C4C8C8;
+  --bb-casing-edge: #9FA5A6;
+  --bb-graphite: #26292C;
+  --bb-pencil: #4D5258;
+  --bb-orange: #E8480C;
+  --bb-docket: #F5F6F6;
+
+  /* Typography */
+  --bb-font-instrument: "Archivo", system-ui, -apple-system, sans-serif;
+  --bb-font-report: "Literata", Georgia, serif;
+
+  /* Type Scale (1.25 ratio from 16px) */
+  --bb-text-xs: 0.8125rem;   /* 13px */
+  --bb-text-base: 1rem;      /* 16px */
+  --bb-text-md: 1.25rem;     /* 20px */
+  --bb-text-lg: 1.5625rem;   /* 25px */
+  --bb-text-xl: 1.9375rem;   /* 31px */
+  --bb-text-2xl: 2.4375rem;  /* 39px */
+  --bb-text-3xl: 3.0625rem;  /* 49px */
+
+  /* Spacing Scale */
+  --bb-space-1: 4px;
+  --bb-space-2: 8px;
+  --bb-space-3: 12px;
+  --bb-space-4: 16px;
+  --bb-space-5: 24px;
+  --bb-space-6: 32px;
+  --bb-space-7: 48px;
+  --bb-space-8: 64px;
+
+  /* Radii & Depth */
+  --bb-radius-plate: 0px;
+  --bb-radius-control: 3px;
+  --bb-radius-key: 14px;
+  --bb-key-depth: 3px;
+}

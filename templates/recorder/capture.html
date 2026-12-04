@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Capture — Black Box{% endblock %}
+
+{% block content %}
+  {% if first_run %}
+    <p class="bb-prompt">Press a key to log it. The tape starts when you do.</p>
+  {% endif %}
+
+  {% if not channels %}
+    <p class="bb-prompt">No channels yet. Add the first one in Settings.</p>
+  {% else %}
+    <div id="bb-capture-app" data-csrf="{{ csrf_token }}" data-events-url="/api/v1/events/" data-batch-url="/api/v1/events/batch/">
+      <div class="bb-key-grid" role="group" aria-label="Channels">
+        {% for ch in channels %}
+          <div class="bb-key-cell">
+            <button
+              type="button"
+              class="bb-key"
+              data-channel="{{ ch.slug }}"
+              data-name="{{ ch.name }}"
+              data-kind="{{ ch.kind }}"
+              data-unit="{{ ch.unit }}"
+              data-min="{{ ch.min_val|default_if_none:'' }}"
+              data-max="{{ ch.max_val|default_if_none:'' }}"
+              data-index="{{ forloop.counter }}"
+            >
+              <span class="bb-key-label">{{ ch.name }}</span>
+              <span class="bb-key-count bb-figures" data-count-for="{{ ch.slug }}">{{ ch.today_count }}</span>
+            </button>
+            <div class="bb-key-feedback" data-feedback-for="{{ ch.slug }}" aria-live="polite"></div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <section id="bb-value-row" class="bb-value-row" hidden aria-live="polite">
+        <form id="bb-value-form" class="bb-value-form" novalidate>
+          <label id="bb-value-label" class="bb-value-label" for="bb-value-input"></label>
+          <input id="bb-value-input" class="bb-input" autocomplete="off">
+          <input id="bb-note-input" class="bb-input" type="text" placeholder="Optional note" hidden>
+          <button class="bb-btn" type="submit">Log</button>
+          <button id="bb-value-cancel" class="bb-btn bb-btn-secondary" type="button">Cancel</button>
+          <p id="bb-value-error" class="bb-inline-error" hidden></p>
+        </form>
+      </section>
+    </div>
+
+    <noscript>
+      <p class="bb-nojs-note">JavaScript is off. Use the plain capture forms below:</p>
+      {% for ch in channels %}
+        <form method="post" action="{% url 'recorder:capture' %}" class="bb-value-form">
+          {% csrf_token %}
+          <input type="hidden" name="channel" value="{{ ch.slug }}">
+          <span class="bb-value-label">{{ ch.name }} ({{ ch.today_count }})</span>
+          {% if ch.kind == "note" %}
+            <input class="bb-input" type="text" name="note" required placeholder="Note">
+          {% elif ch.needs_value_input %}
+            <input class="bb-input" type="number" step="any" name="value" required placeholder="{{ ch.unit|default:'Value' }}">
+          {% endif %}
+          <button class="bb-btn" type="submit">Log</button>
+        </form>
+      {% endfor %}
+    </noscript>
+  {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+  <script type="module" src="{% static 'bb/js/capture.js' %}"></script>
+{% endblock %}
