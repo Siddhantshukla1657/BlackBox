@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Pattern Sheet — Black Box{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'bb/css/report.css' %}">
+{% endblock %}
+
+{% block content %}
+  <div class="bb-report-actions">
+    <h1>Pattern sheet</h1>
+    <div class="bb-toolbar-actions">
+      <a class="bb-btn bb-btn-secondary" href="{% url 'reports:list' %}">Reports</a>
+      {% if not user.is_demo %}
+        <form method="post">
+          {% csrf_token %}
+          <button class="bb-btn" type="submit">Re-run check</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if not run.unlocked %}
+    <section class="bb-report-page">
+      <h2>Locked until enough incidents exist</h2>
+      <p class="bb-report-summary">{{ run.message }}</p>
+      <p class="bb-findings-prose bb-figures">
+        Current history: {{ run.incidents_count }} of 5 incidents, {{ run.baseline_days }} of 28 days.
+      </p>
+    </section>
+  {% elif not run.patterns_json %}
+    <section class="bb-report-page">
+      <h2>{{ run.message|default:"No consistent pattern yet." }}</h2>
+      <p class="bb-findings-prose bb-figures">
+        Checked across {{ run.incidents_count }} incidents and {{ run.baseline_days }} days using 1,000 permutation shuffles with multiple-comparison correction.
+      </p>
+    </section>
+  {% else %}
+    <section class="bb-report-page">
+      <p class="bb-findings-prose bb-figures">
+        Lead-up signals surviving permutation testing (1,000 shuffles) and Benjamini-Hochberg correction across {{ run.incidents_count }} incidents ({{ run.baseline_days }} days).
+      </p>
+      <table class="bb-findings-table">
+        <thead>
+          <tr>
+            <th>Signal</th>
+            <th>Incidents</th>
+            <th>Ordinary windows</th>
+            <th>Adjusted p</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in run.patterns_json %}
+            <tr>
+              <td>
+                <strong>{{ p.channel_name }} ({{ p.direction }})</strong>
+                <p class="bb-findings-prose">{{ p.text }}</p>
+              </td>
+              <td class="bb-figures">{{ p.hits }} of {{ p.total_incidents }}</td>
+              <td class="bb-figures">{{ p.ordinary_pct }}%</td>
+              <td class="bb-figures">{{ p.p_adjusted|floatformat:4 }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  {% endif %}
+{% endblock %}

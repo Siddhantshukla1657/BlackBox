@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Reports — Black Box{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'bb/css/report.css' %}">
+{% endblock %}
+
+{% block content %}
+  <div class="bb-report-actions">
+    <h1>Investigation reports</h1>
+    <a class="bb-btn bb-btn-secondary" href="{% url 'reports:patterns' %}">Pattern sheet</a>
+  </div>
+
+  {% if not reports %}
+    <p class="bb-prompt">No reports yet. Place a marker on the tape and select Investigate.</p>
+  {% else %}
+    <ul class="bb-report-list">
+      {% for r in reports %}
+        <li class="bb-report-list-item">
+          <div>
+            <a href="{% url 'reports:detail' r.code %}">{{ r.code }} — {{ r.marker_title }}</a>
+            <div class="bb-tape-time">{{ r.summary_text }}</div>
+          </div>
+          <span class="bb-tape-time bb-figures">{{ r.marker_at|date:"D j M Y, H:i" }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

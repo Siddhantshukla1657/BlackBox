@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ report.code }} — {{ report.marker_title }} — Black Box{% endblock %}
+{% block body_class %}bb-docket-body{% endblock %}
+{% block main_class %}bb-main--wide{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'bb/css/report.css' %}">
+{% endblock %}
+
+{% block content %}
+  {% if not is_pdf %}
+    <div class="bb-report-actions">
+      <a class="bb-btn bb-btn-secondary" href="{% url 'reports:list' %}">All reports</a>
+      <div class="bb-toolbar-actions">
+        <button type="button" id="bb-report-print-btn" class="bb-btn bb-btn-secondary">Print</button>
+        <a class="bb-btn" href="{% url 'reports:pdf' report.code %}">Export PDF</a>
+      </div>
+    </div>
+  {% endif %}
+
+  <article id="bb-report-page" class="bb-report-page" data-auto-print="{{ auto_print|yesno:'true,false' }}">
+    <header class="bb-report-header">
+      <div>
+        <h1 class="bb-report-title">{{ report.marker_title }}</h1>
+        <p class="bb-report-summary">{{ report.summary_text }}</p>
+      </div>
+
+      <table class="bb-docket-table" aria-label="Report docket metadata">
+        <tbody>
+          <tr>
+            <th scope="row">Code</th>
+            <td class="bb-figures">{{ report.code }}</td>
+          </tr>
+          <tr>
+            <th scope="row">Marker</th>
+            <td class="bb-figures">{{ report.marker_at|date:"D j M Y, H:i" }}</td>
+          </tr>
+          <tr>
+            <th scope="row">Window</th>
+            <td>72 h before</td>
+          </tr>
+          <tr>
+            <th scope="row">Baseline</th>
+            <td class="bb-figures">{{ report.baseline_days }} days</td>
+          </tr>
+          <tr>
+            <th scope="row">Data</th>
+            <td class="bb-figures">
+              {% if report.sufficient_data %}
+                Sufficient
+              {% else %}
+                {{ report.baseline_days }} of 28 days needed
+              {% endif %}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </header>
+
+    {% if source_changed %}
+      <p class="bb-report-notice">Events in this window were edited after this report was made.</p>
+    {% endif %}
+
+    {% for note in report.overlap_notes %}
+      <p class="bb-report-notice">{{ note }}</p>
+    {% endfor %}
+
+    <section class="bb-report-strip-wrap" aria-label="72 hour trace">
+      {{ report.svg_strip|safe }}
+    </section>
+
+    <section class="bb-findings-wrap {% if reveal %}is-revealing{% endif %}" aria-labelledby="findings-heading">
+      <h2 id="findings-heading" class="sr-only">Channel comparison</h2>
+      <table class="bb-findings-table">
+        <thead>
+          <tr>
+            <th>What was measured</th>
+            <th>Before</th>
+            <th>Usual</th>
+            <th>Compared</th>
+            <th>n</th>
+            <th>Verdict</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in findings %}
+            <tr>
+              <td>
+                <strong>{{ f.channel_name }}</strong>
+                <p class="bb-findings-prose">{{ f.text }}</p>
+              </td>
+              <td class="bb-figures">{{ f.window_display }}</td>
+              <td class="bb-figures">{{ f.baseline_display }}</td>
+              <td>
+                {% if f.direction == "higher" %}Higher
+                {% elif f.direction == "lower" %}Lower
+                {% else %}—{% endif %}
+              </td>
+              <td class="bb-figures">{{ f.baseline_n }}</td>
+              <td>
+                {% if f.verdict == "outside_usual" %}
+                  <span class="bb-verdict"><span class="bb-glyph bb-glyph--outside" aria-hidden="true"></span>Outside usual</span>
+                {% elif f.verdict == "within_usual" %}
+                  <span class="bb-verdict"><span class="bb-glyph bb-glyph--within" aria-hidden="true"></span>Within usual</span>
+                {% else %}
+                  <span class="bb-verdict"><span class="bb-glyph bb-glyph--insufficient" aria-hidden="true"></span>Insufficient data</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="bb-verdict-legend" aria-label="Verdict symbol key">
+        <span class="bb-verdict"><span class="bb-glyph bb-glyph--outside" aria-hidden="true"></span>Outside usual</span>
+        <span class="bb-verdict"><span class="bb-glyph bb-glyph--within" aria-hidden="true"></span>Within usual</span>
+        <span class="bb-verdict"><span class="bb-glyph bb-glyph--insufficient" aria-hidden="true"></span>Insufficient data</span>
+      </div>
+    </section>
+
+    <section class="bb-report-limits" aria-labelledby="limits-heading">
+      <h2 id="limits-heading">What this does not show</h2>
+      <p>
+        This report describes statistical differences in your own recorded events during one 72-hour window compared against your prior baseline. It does not establish causation, does not rule out unrecorded factors, and is not medical, financial, or therapeutic advice.
+      </p>
+    </section>
+  </article>
+{% endblock %}
+
+{% block extra_js %}
+  {% if not is_pdf %}
+    <script type="module" src="{% static 'bb/js/report.js' %}"></script>
+  {% endif %}
+{% endblock %}
