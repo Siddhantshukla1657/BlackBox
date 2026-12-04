@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: blackbox
+          POSTGRES_USER: blackbox
+          POSTGRES_PASSWORD: blackbox
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.local
+      DJANGO_SECRET_KEY: ci-not-a-secret-key
+      DATABASE_URL: postgres://blackbox:blackbox@localhost:5432/blackbox
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv venv .venv
+      - run: uv pip install --python .venv/bin/python -e ".[dev]"
+      - name: Lint with ruff
+        run: .venv/bin/ruff check .
+      - name: Check migrations
+        run: .venv/bin/python manage.py makemigrations --check --dry-run
+      - name: Run pure-Python analysis suite (including null & planted gates)
+        run: .venv/bin/pytest analysis/tests/ -v
+      - name: Run full Django + integration suite
+        run: .venv/bin/pytest -v
+      - name: Build production Docker image
+        run: docker build -f docker/Dockerfile -t blackbox:ci .

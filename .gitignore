@@ -1,0 +1,21 @@
+# Python / Django
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+db.sqlite3
+staticfiles/
+media/
+seed_demo_truth.json
+
+# Environment & secrets
+.env
+.env.local
+
+# OS / Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
