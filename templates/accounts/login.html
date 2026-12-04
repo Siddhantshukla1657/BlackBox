@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in — Black Box{% endblock %}
+
+{% block content %}
+  <section class="bb-auth-box" aria-labelledby="login-heading">
+    <h1 id="login-heading">Sign in</h1>
+    {% if form.errors %}
+      <p class="bb-inline-error" role="alert">Invalid username or password.</p>
+    {% endif %}
+    <form method="post" action="{% url 'accounts:login' %}">
+      {% csrf_token %}
+      <div class="bb-field">
+        <label for="id_username">Username</label>
+        <input class="bb-input" type="text" name="username" id="id_username" autocomplete="username" required autofocus>
+      </div>
+      <div class="bb-field">
+        <label for="id_password">Password</label>
+        <input class="bb-input" type="password" name="password" id="id_password" autocomplete="current-password" required>
+      </div>
+      {% if next %}
+        <input type="hidden" name="next" value="{{ next }}">
+      {% endif %}
+      <button class="bb-btn" type="submit">Sign in</button>
+    </form>
+    <hr>
+    <form method="post" action="{% url 'accounts:demo-login' %}">
+      {% csrf_token %}
+      <p class="bb-prompt">Visiting from a portfolio? Explore 90 days of planted demo data without signing up.</p>
+      <button class="bb-btn bb-btn-secondary" type="submit">Try the demo</button>
+    </form>
+  </section>
+{% endblock %}
