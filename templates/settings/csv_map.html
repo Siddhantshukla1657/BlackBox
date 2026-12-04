@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Map CSV Columns — Black Box{% endblock %}
+
+{% block content %}
+  <h1>Map CSV columns for {{ channel.name }}</h1>
+  <p class="bb-prompt">Assign each column explicitly before importing. Nothing is guessed.</p>
+
+  <form method="post" action="{% url 'settings:import-csv' %}">
+    {% csrf_token %}
+    <input type="hidden" name="step" value="commit">
+
+    <div class="bb-field">
+      <label for="id_date_col">Date / timestamp column</label>
+      <select id="id_date_col" name="date_col" class="bb-input" required>
+        {% for h in headers %}
+          <option value="{{ h }}">{{ h }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="bb-field">
+      <label for="id_amount_col">Amount / value column</label>
+      <select id="id_amount_col" name="amount_col" class="bb-input" required>
+        {% for h in headers %}
+          <option value="{{ h }}">{{ h }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="bb-field">
+      <label for="id_note_col">Note / description column (optional)</label>
+      <select id="id_note_col" name="note_col" class="bb-input">
+        <option value="">None</option>
+        {% for h in headers %}
+          <option value="{{ h }}">{{ h }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <button class="bb-btn" type="submit">Run CSV import</button>
+    <a class="bb-btn bb-btn-secondary" href="{% url 'settings:index' %}">Cancel</a>
+  </form>
+
+  {% if sample %}
+    <h2>Preview (first {{ sample|length }} rows)</h2>
+    <table class="bb-docket-table">
+      <thead>
+        <tr>
+          {% for h in headers %}<th>{{ h }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in sample %}
+          <tr>
+            {% for cell in row %}<td>{{ cell }}</td>{% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+{% endblock %}

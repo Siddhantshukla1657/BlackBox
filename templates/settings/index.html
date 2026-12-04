@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}Settings — Black Box{% endblock %}
+
+{% block content %}
+  <h1>Settings</h1>
+
+  <section class="bb-day-group" aria-labelledby="tz-heading">
+    <h2 id="tz-heading" class="bb-day-heading">Timezone</h2>
+    <form method="post" action="{% url 'settings:timezone' %}" class="bb-value-form">
+      {% csrf_token %}
+      <label for="id_tz" class="bb-value-label">IANA timezone</label>
+      <input id="id_tz" name="timezone" class="bb-input" value="{{ user.timezone }}" required>
+      <button class="bb-btn" type="submit">Save</button>
+    </form>
+  </section>
+
+  <section class="bb-day-group" aria-labelledby="channels-heading">
+    <h2 id="channels-heading" class="bb-day-heading">Channels</h2>
+    <ul class="bb-tape-list">
+      {% for ch in channels %}
+        <li class="bb-report-list-item">
+          <div>
+            <strong>{{ ch.name }}</strong>
+            <span class="bb-tape-time">({{ ch.kind }}{% if ch.unit %}, {{ ch.unit }}{% endif %}, {{ ch.line_style }})</span>
+            {% if ch.archived_at %}<span class="bb-tape-time">[archived]</span>{% endif %}
+          </div>
+          {% if not user.is_demo %}
+            <div class="bb-toolbar-actions">
+              <form method="post" action="{% url 'settings:channels' %}">
+                {% csrf_token %}
+                <input type="hidden" name="channel_id" value="{{ ch.pk }}">
+                <button class="bb-mini-btn" name="action" value="move_up" type="submit">Up</button>
+                <button class="bb-mini-btn" name="action" value="move_down" type="submit">Down</button>
+                <button class="bb-mini-btn" name="action" value="archive" type="submit">
+                  {% if ch.archived_at %}Restore{% else %}Archive{% endif %}
+                </button>
+                <button class="bb-mini-btn" name="action" value="void_imports" type="submit">Void imports</button>
+              </form>
+            </div>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if not user.is_demo %}
+      <form method="post" action="{% url 'settings:channels' %}" class="bb-value-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create">
+        <input class="bb-input" type="text" name="name" placeholder="New channel name" required maxlength="60">
+        <select class="bb-input" name="kind" aria-label="Channel kind">
+          <option value="tap">Tap</option>
+          <option value="scale">Scale</option>
+          <option value="amount">Amount</option>
+          <option value="duration">Duration</option>
+          <option value="note">Note</option>
+        </select>
+        <input class="bb-input" type="text" name="unit" placeholder="Unit (optional)" maxlength="24">
+        <button class="bb-btn" type="submit">Add channel</button>
+      </form>
+    {% endif %}
+  </section>
+
+  <section class="bb-day-group" aria-labelledby="tokens-heading">
+    <h2 id="tokens-heading" class="bb-day-heading">API tokens</h2>
+    {% if created_token %}
+      <p class="bb-message" role="alert">
+        New token (copy now — shown once): <code class="bb-figures">{{ created_token }}</code>
+      </p>
+    {% endif %}
+
+    {% if not user.is_demo %}
+      <form method="post" action="{% url 'settings:token-create' %}" class="bb-value-form">
+        {% csrf_token %}
+        <input class="bb-input" type="text" name="name" placeholder="Token label (e.g. iOS Shortcut)" maxlength="80" required>
+        <button class="bb-btn" type="submit">Create token</button>
+      </form>
+    {% endif %}
+
+    <ul class="bb-tape-list">
+      {% for tok in tokens %}
+        <li class="bb-report-list-item">
+          <div>
+            <strong>{{ tok.name }}</strong>
+            <span class="bb-tape-time bb-figures">{{ tok.prefix }}… · created {{ tok.created_at|date:"Y-m-d" }} · last used {{ tok.last_used_at|date:"Y-m-d H:i"|default:"never" }}</span>
+          </div>
+          {% if tok.revoked_at %}
+            <span class="bb-tape-time">Revoked</span>
+          {% elif not user.is_demo %}
+            <form method="post" action="{% url 'settings:token-revoke' tok.pk %}">
+              {% csrf_token %}
+              <button class="bb-mini-btn" type="submit">Revoke</button>
+            </form>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li class="bb-tape-row">No API tokens created yet.</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="bb-day-group" aria-labelledby="importers-heading">
+    <h2 id="importers-heading" class="bb-day-heading">Importers</h2>
+    {% if not user.is_demo %}
+      <h3>GitHub commits</h3>
+      <form method="post" action="{% url 'settings:import-github' %}" class="bb-value-form">
+        {% csrf_token %}
+        <input class="bb-input" type="text" name="repo" placeholder="owner/repo" value="{{ github_source.config.repo|default:'' }}" required>
+        <input class="bb-input" type="text" name="author" placeholder="Author filter (optional)" value="{{ github_source.config.author|default:'' }}">
+        <input class="bb-input" type="password" name="token" placeholder="Read-only GitHub PAT (leave blank to keep existing)">
+        <select class="bb-input" name="channel_id" aria-label="Target channel for GitHub">
+          {% for ch in channels %}
+            <option value="{{ ch.pk }}" {% if github_source and github_source.channel_id == ch.pk %}selected{% endif %}>{{ ch.name }}</option>
+          {% endfor %}
+        </select>
+        <button class="bb-btn" type="submit">Save &amp; run</button>
+      </form>
+
+      <h3>CSV spend import</h3>
+      <form method="post" action="{% url 'settings:import-csv' %}" enctype="multipart/form-data" class="bb-value-form">
+        {% csrf_token %}
+        <input type="hidden" name="step" value="preview">
+        <input class="bb-input" type="file" name="csv_file" accept=".csv,text/csv" required>
+        <select class="bb-input" name="channel_id" aria-label="Target channel for CSV">
+          {% for ch in channels %}
+            <option value="{{ ch.pk }}">{{ ch.name }}</option>
+          {% endfor %}
+        </select>
+        <button class="bb-btn" type="submit">Upload &amp; map columns</button>
+      </form>
+
+      <h3>Apple Health XML sleep import</h3>
+      <form method="post" action="{% url 'settings:import-health' %}" enctype="multipart/form-data" class="bb-value-form">
+        {% csrf_token %}
+        <input class="bb-input" type="file" name="health_xml" accept=".xml,text/xml" required>
+        <select class="bb-input" name="channel_id" aria-label="Target channel for Apple Health">
+          {% for ch in channels %}
+            <option value="{{ ch.pk }}">{{ ch.name }}</option>
+          {% endfor %}
+        </select>
+        <button class="bb-btn" type="submit">Import sleep XML</button>
+      </form>
+    {% endif %}
+
+    {% if recent_runs %}
+      <h3>Recent import runs</h3>
+      <ul class="bb-tape-list">
+        {% for run in recent_runs %}
+          <li class="bb-report-list-item bb-figures">
+            <span>{{ run.source_type }} — {{ run.status }} ({{ run.events_created }} created, {{ run.events_skipped }} skipped)</span>
+            <span class="bb-tape-time">{{ run.started_at|date:"Y-m-d H:i" }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+
+  <section class="bb-day-group" aria-labelledby="export-heading">
+    <h2 id="export-heading" class="bb-day-heading">Export</h2>
+    <p class="bb-prompt">Download all channels, events, revisions, markers, and reports as JSON and CSV in one Zip archive.</p>
+    <a class="bb-btn" href="{% url 'settings:export' %}">Download export (.zip)</a>
+  </section>
+
+  {% if not user.is_demo %}
+    <section class="bb-day-group" aria-labelledby="delete-heading">
+      <h2 id="delete-heading" class="bb-day-heading">Delete all recorded data</h2>
+      <p class="bb-prompt">Removes every channel, event, revision, marker, report, and API token for this account in one transaction. Type <strong>{{ user.username }}</strong> to confirm.</p>
+      <form method="post" action="{% url 'settings:delete' %}" class="bb-value-form">
+        {% csrf_token %}
+        <input class="bb-input" type="text" name="confirm_username" placeholder="Type {{ user.username }}" required>
+        <button class="bb-btn bb-btn-secondary" type="submit">Delete everything</button>
+      </form>
+    </section>
+  {% endif %}
+{% endblock %}
