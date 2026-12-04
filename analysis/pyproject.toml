@@ -1,0 +1,9 @@
+[project]
+name = "blackbox-analysis"
+version = "0.1.0"
+description = "Pure-Python statistical engine for Black Box (zero Django dependencies)."
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.2",
+    "scipy>=1.15",
+]
